@@ -1,0 +1,135 @@
+{
+  "client": "Thunder Client",
+  "collectionName": "BookNest — Open Library (Лаб. 4)",
+  "dateExported": "2026-12-13T19:24:46.271293Z",
+  "version": "1.2",
+  "folders": [],
+  "requests": [
+    {
+      "_id": "67cc1d35-19e2-48d3-a916-8c05d4824f80",
+      "colId": "da170fa0-0fb8-4ebf-b599-6f7b2be7956a",
+      "containerId": "",
+      "name": "1. Поиск книг (dune)",
+      "url": "https://openlibrary.org/search.json?q=dune&limit=20&page=1&fields=key,title,author_name,first_publish_year,cover_i,ratings_average,ebook_access",
+      "method": "GET",
+      "sortNum": 10000,
+      "created": "2026-12-13T19:24:46.271293Z",
+      "modified": "2026-12-13T19:24:46.271293Z",
+      "headers": [],
+      "params": [
+        {
+          "name": "q",
+          "value": "dune",
+          "isPath": false
+        },
+        {
+          "name": "limit",
+          "value": "20",
+          "isPath": false
+        },
+        {
+          "name": "page",
+          "value": "1",
+          "isPath": false
+        },
+        {
+          "name": "fields",
+          "value": "key,title,author_name,first_publish_year,cover_i,ratings_average,ebook_access",
+          "isPath": false
+        }
+      ],
+      "tests": []
+    },
+    {
+      "_id": "ad065086-ec28-4278-a567-7bb4df641e38",
+      "colId": "da170fa0-0fb8-4ebf-b599-6f7b2be7956a",
+      "containerId": "",
+      "name": "2. Поиск по жанру + сортировка",
+      "url": "https://openlibrary.org/search.json?q=subject:\"science fiction\"&sort=rating&limit=20&page=2",
+      "method": "GET",
+      "sortNum": 20000,
+      "created": "2026-12-13T19:24:46.271293Z",
+      "modified": "2026-12-13T19:24:46.271293Z",
+      "headers": [],
+      "params": [
+        {
+          "name": "q",
+          "value": "subject:\"science fiction\"",
+          "isPath": false
+        },
+        {
+          "name": "sort",
+          "value": "rating",
+          "isPath": false
+        },
+        {
+          "name": "limit",
+          "value": "20",
+          "isPath": false
+        },
+        {
+          "name": "page",
+          "value": "2",
+          "isPath": false
+        }
+      ],
+      "tests": []
+    },
+    {
+      "_id": "46df644d-ddd4-4d4a-8c41-9f73689a0a38",
+      "colId": "da170fa0-0fb8-4ebf-b599-6f7b2be7956a",
+      "containerId": "",
+      "name": "3. Детали книги (work)",
+      "url": "https://openlibrary.org/works/OL893415W.json",
+      "method": "GET",
+      "sortNum": 30000,
+      "created": "2026-12-13T19:24:46.271293Z",
+      "modified": "2026-12-13T19:24:46.271293Z",
+      "headers": [],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "cba0c8a9-6cf6-416c-86a7-f367473a5a16",
+      "colId": "da170fa0-0fb8-4ebf-b599-6f7b2be7956a",
+      "containerId": "",
+      "name": "4. Рейтинг книги",
+      "url": "https://openlibrary.org/works/OL893415W/ratings.json",
+      "method": "GET",
+      "sortNum": 40000,
+      "created": "2026-12-13T19:24:46.271293Z",
+      "modified": "2026-12-13T19:24:46.271293Z",
+      "headers": [],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "0753a248-f078-407f-8b11-479c6ef636d4",
+      "colId": "da170fa0-0fb8-4ebf-b599-6f7b2be7956a",
+      "containerId": "",
+      "name": "5. Автор",
+      "url": "https://openlibrary.org/authors/OL79034A.json",
+      "method": "GET",
+      "sortNum": 50000,
+      "created": "2026-12-13T19:24:46.271293Z",
+      "modified": "2026-12-13T19:24:46.271293Z",
+      "headers": [],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "625fc3cb-4a9f-4c0c-b28c-a7bcd35d53ab",
+      "colId": "da170fa0-0fb8-4ebf-b599-6f7b2be7956a",
+      "containerId": "",
+      "name": "6. Несуществующая книга (ожидаем 404)",
+      "url": "https://openlibrary.org/works/OL1W0000000.json",
+      "method": "GET",
+      "sortNum": 60000,
+      "created": "2026-12-13T19:24:46.271293Z",
+      "modified": "2026-12-13T19:24:46.271293Z",
+      "headers": [],
+      "params": [],
+      "tests": []
+    }
+  ]
+}

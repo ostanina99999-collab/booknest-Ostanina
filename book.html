@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>BookNest — Thousand Autumns Novel</title>
+    <title>BookNest — карточка книги</title>
     <link rel="stylesheet" href="styles/tokens.css">
     <link rel="stylesheet" href="styles/base.css">
     <link rel="stylesheet" href="styles/layout.css">
@@ -25,54 +25,41 @@
         <nav class="breadcrumbs" aria-label="Хлебные крошки">
             <ol>
                 <li><a href="index.html">Каталог</a></li>
-                <li><a href="index.html">Новеллы</a></li>
-                <li aria-current="page">Thousand Autumns Novel</li>
+                <li aria-current="page" id="crumb">Книга</li>
             </ol>
         </nav>
 
-        <article class="card">
-            <h1>Thousand Autumns Novel</h1>
+        <h1 id="book-title">Карточка книги</h1>
+
+        <p id="book-loading" class="state state--loading" role="status">Загружаем книгу…</p>
+
+        <div id="book-error" class="state state--error" role="alert" hidden>
+            <p id="book-error-message"></p>
+            <button class="btn" type="button" id="book-retry">Повторить</button>
+            <a class="btn btn--ghost" href="index.html">Вернуться в каталог</a>
+        </div>
+
+        <article class="card" id="book-content" hidden>
             <figure>
-                <img src="images/cover-1.webp" alt="Обложка книги «Thousand Autumns Novel»" width="300" height="450">
+                <img id="book-cover" src="images/no-cover.svg" alt="" width="300" height="450">
             </figure>
 
             <section aria-labelledby="specs-title">
                 <h2 id="specs-title">Характеристики</h2>
-                <dl class="facts">
-                    <dt>Автор</dt>
-                    <dd>Meng Xi Shi</dd>
-                    <dt>Жанр</dt>
-                    <dd>Новелла</dd>
-                    <dt>Год издания</dt>
-                    <dd><time datetime="2023">2023</time></dd>
-                    <dt>Страниц</dt>
-                    <dd>400</dd>
-                    <dt>Доступно экземпляров</dt>
-                    <dd>3 из 5</dd>
-                </dl>
+                <dl class="facts" id="book-facts"></dl>
             </section>
 
             <section aria-labelledby="desc-title">
                 <h2 id="desc-title">Описание</h2>
-                <p>Романтическая новелла в жанре уся о двух героях, чьи судьбы переплетаются в мире интриг и боевых искусств.</p>
+                <p id="book-description"></p>
             </section>
 
-            <a class="btn" href="loan.html">Взять на срок</a>
+            <button class="btn" type="button" id="book-wish" aria-pressed="false">Хочу прочитать</button>
+            <a class="btn btn--ghost" href="loan.html">Взять на срок</a>
         </article>
 
         <section aria-labelledby="reviews-title">
             <h2 id="reviews-title">Отзывы</h2>
-            <article class="card">
-                <h3>Затягивает с первых глав</h3>
-                <p>Анна · <time datetime="2026-09-12">12 сентября 2026</time></p>
-                <p>Очень красивый язык и живые герои, прочитала за неделю.</p>
-            </article>
-            <article class="card">
-                <h3>Хорошая история</h3>
-                <p>Дмитрий · <time datetime="2026-09-20">20 сентября 2026</time></p>
-                <p>Сюжет держит в напряжении до самого конца.</p>
-            </article>
-
             <form class="form" action="book.html" method="get">
                 <fieldset>
                     <legend>Новый отзыв</legend>
@@ -92,19 +79,12 @@
                 </fieldset>
             </form>
         </section>
-
-        <aside aria-labelledby="similar-title">
-            <h2 id="similar-title">Похожие книги</h2>
-            <ul>
-                <li><a href="book.html">Under the Oak Tree</a> — Suji Kim</li>
-                <li><a href="book.html">Тысячи Осеней</a> — Мо Сянь Тун Сю</li>
-                <li><a href="book.html">Несравненный</a> — Мо Сянь Тун Сю</li>
-            </ul>
-        </aside>
     </main>
 
     <footer class="site-footer">
         <p>© 2026 BookNest — книжный клуб университета</p>
     </footer>
+
+    <script type="module" src="js/book-page.js"></script>
 </body>
 </html>
