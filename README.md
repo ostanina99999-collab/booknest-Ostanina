@@ -12,6 +12,7 @@
 | Лаб. 3 | `lab-3/js-app` | Интерактивный каталог на JavaScript |
 | Лаб. 4 | `lab-4/api` | Интеграция с Open Library API |
 | Лаб. 7 | `lab-7/api` | Backend на FastAPI: REST API книг и авторов (папка `backend/`) |
+| Лаб. 8A | `lab-8a/schema` | Схема PostgreSQL, запросы и индексы (папка `db/`) |
 
 ## Запуск
 
@@ -34,6 +35,10 @@ node check.mjs
 ## Backend (Лаб. 7)
 
 Серверная часть лежит в папке `backend/`. Запуск и проверки: см. `backend/README.md`. Спецификация API: `docs/api-design.md`.
+
+## База данных (Лаб. 8, часть A)
+
+Схема, данные и запросы лежат в папке `db/`, описание и порядок запуска: `db/README.md`.
 
 ## Лаб. 4: структура
 
