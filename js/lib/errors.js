@@ -20,3 +20,8 @@ export function errorMessage(error) {
   }
   return 'Произошла неизвестная ошибка. Попробуйте ещё раз.';
 }
+
+// Сообщения собственного API уже написаны для пользователя: показываем их, остальное — по типу сбоя
+export function apiMessage(error) {
+  return error?.kind === 'client' && error.message ? error.message : errorMessage(error);
+}

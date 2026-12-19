@@ -3,6 +3,9 @@ import { debounce } from './lib/debounce.js';
 import { searchBooks } from './api/books.js';
 import { loadSaved, save } from './storage.js';
 import { render } from './ui/render.js';
+import { renderNav } from './ui/nav.js';
+
+renderNav();
 
 const DEBOUNCE_MS = 350;
 const defaults = { ...DEFAULT_FILTERS, wishlist: [] };

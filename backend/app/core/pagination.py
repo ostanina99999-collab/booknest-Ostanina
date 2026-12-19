@@ -1,11 +1,12 @@
 """Пагинация: зависимость Pagination и типизированный конверт Page[T]."""
 
-from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, Query
 from pydantic import BaseModel, Field
+from sqlalchemy import Select, func, select
+from sqlalchemy.orm import Session
 
 
 class Page[T](BaseModel):
@@ -26,9 +27,11 @@ class Pagination:
     def offset(self) -> int:
         return (self.page - 1) * self.size
 
-    def paginate[T](self, items: Sequence[T]) -> Page[T]:
-        window = list(items[self.offset : self.offset + self.size])
-        return Page(items=window, total=len(items), page=self.page, size=self.size)
+    def paginate(self, db: Session, stmt: Select[Any]) -> dict[str, Any]:
+        """Два запроса: общее число записей и одна страница (LIMIT/OFFSET выполняет база)."""
+        total = db.scalar(select(func.count()).select_from(stmt.order_by(None).subquery())) or 0
+        items = db.scalars(stmt.limit(self.size).offset(self.offset)).all()
+        return {"items": items, "total": total, "page": self.page, "size": self.size}
 
 
 def get_pagination(

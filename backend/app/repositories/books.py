@@ -1,50 +1,88 @@
-"""Хранилище книг в памяти."""
+"""Запросы к таблице books. Фильтры, сортировка и пагинация выполняются в базе."""
 
 from typing import Any
 
-from app.repositories.base import MemoryStore
-from app.schemas.book import BookCreate, BookRead, BookSort, Genre
+from sqlalchemy import Select, exists, func, or_, select
+from sqlalchemy.orm import Session, joinedload, selectinload
+
+from app.models import Author, Book, Genre, Loan
+from app.schemas.book import BookSort
+
+# Автор — одним JOIN, жанры — одним дополнительным запросом: список не порождает N+1
+EAGER = (joinedload(Book.author), selectinload(Book.genre_links))
 
 
-class BookRepository(MemoryStore[BookRead]):
-    def list(
+class BookRepository:
+    def __init__(self, db: Session) -> None:
+        self.db = db
+
+    def query(
         self,
         *,
         q: str | None = None,
-        genre: Genre | None = None,
+        genre: str | None = None,
         available_only: bool = False,
         author_id: int | None = None,
         sort: BookSort = "title",
-    ) -> list[BookRead]:
-        items = list(self._items.values())
+    ) -> Select[tuple[Book]]:
+        stmt = select(Book).options(*EAGER)
         if q:
-            needle = q.lower()
-            items = [b for b in items if needle in b.title.lower() or needle in (b.description or "").lower()]
+            # Значение передаётся параметром, строка запроса не склеивается
+            stmt = stmt.where(
+                or_(
+                    Book.title.icontains(q, autoescape=True),
+                    Book.description.icontains(q, autoescape=True),
+                    Book.author.has(Author.name.icontains(q, autoescape=True)),
+                )
+            )
         if genre:
-            items = [b for b in items if b.genre == genre]
+            stmt = stmt.where(Book.genre_links.any(Genre.code == genre))
         if available_only:
-            items = [b for b in items if b.available]
+            stmt = stmt.where(Book.on_loan < Book.total_copies)
         if author_id is not None:
-            items = [b for b in items if b.author_id == author_id]
+            stmt = stmt.where(Book.author_id == author_id)
 
-        descending = sort.startswith("-")
-        field = sort.lstrip("-")
-        if field == "year":
-            return sorted(items, key=lambda b: (b.year, b.id), reverse=descending)
-        return sorted(items, key=lambda b: (b.title.lower(), b.id), reverse=descending)
+        column = Book.year if sort.endswith("year") else func.lower(Book.title)
+        return stmt.order_by(column.desc() if sort.startswith("-") else column.asc(), Book.id)
 
-    def find_by_isbn(self, isbn: str) -> BookRead | None:
-        return next((b for b in self._items.values() if b.isbn == isbn), None)
+    def get(self, book_id: int) -> Book | None:
+        return self.db.scalar(
+            select(Book).where(Book.id == book_id).options(*EAGER).execution_options(populate_existing=True)
+        )
+
+    def lock(self, book_id: int) -> Book | None:
+        """SELECT ... FOR UPDATE: две одновременные выдачи одной книги выполняются по очереди."""
+        return self.db.scalar(
+            select(Book).where(Book.id == book_id).with_for_update(of=Book).execution_options(populate_existing=True)
+        )
+
+    def find_by_isbn(self, isbn: str) -> Book | None:
+        return self.db.scalar(select(Book).where(Book.isbn == isbn))
 
     def has_books_of(self, author_id: int) -> bool:
-        return any(b.author_id == author_id for b in self._items.values())
+        return bool(self.db.scalar(select(exists().where(Book.author_id == author_id))))
 
-    def add(self, payload: BookCreate) -> BookRead:
-        book = BookRead(id=self._allocate_id(), **payload.model_dump())
-        self._items[book.id] = book
-        return book
+    def has_loans(self, book_id: int) -> bool:
+        return bool(self.db.scalar(select(exists().where(Loan.book_id == book_id))))
 
-    def update(self, book_id: int, changes: dict[str, Any]) -> BookRead:
-        book = self._items[book_id].model_copy(update=changes)
-        self._items[book_id] = book
-        return book
+    def _genres(self, codes: list[str]) -> list[Genre]:
+        return list(self.db.scalars(select(Genre).where(Genre.code.in_(codes))))
+
+    def add(self, data: dict[str, Any]) -> Book:
+        codes = data.pop("genres")
+        book = Book(**data, genre_links=self._genres(codes))
+        self.db.add(book)
+        self.db.commit()
+        return self.get(book.id)  # type: ignore[return-value]
+
+    def update(self, book: Book, changes: dict[str, Any]) -> Book:
+        if "genres" in changes:
+            book.genre_links = self._genres(changes.pop("genres"))
+        for name, value in changes.items():
+            setattr(book, name, value)
+        self.db.commit()
+        return self.get(book.id)  # type: ignore[return-value]
+
+    def delete(self, book: Book) -> None:
+        self.db.delete(book)
+        self.db.commit()

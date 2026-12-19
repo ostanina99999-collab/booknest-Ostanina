@@ -1,39 +1,30 @@
 """Точка входа: только сборка приложения, вся логика лежит в пакетах рядом."""
 
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
-
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.core.deps import get_author_repo, get_book_repo
 from app.core.middleware import RequestLoggingMiddleware, configure_logging
-from app.repositories.seed import seed_demo_data
-from app.routers import authors, books, health
+from app.routers import auth, authors, books, health, loans
 
 TAGS = [
+    {"name": "auth", "description": "Регистрация, вход и токены"},
     {"name": "books", "description": "Книги каталога"},
     {"name": "authors", "description": "Авторы и их книги"},
+    {"name": "loans", "description": "Выдачи книг"},
     {"name": "health", "description": "Служебные эндпоинты"},
 ]
 
+configure_logging()
 
-@asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    configure_logging()
-    if settings.seed_demo_data:
-        seed_demo_data(get_author_repo(), get_book_repo())
-    yield
-
-
-app = FastAPI(
-    title=settings.title,
-    version=settings.version,
-    description=settings.description,
-    openapi_tags=TAGS,
-    lifespan=lifespan,
-)
+app = FastAPI(title=settings.title, version=settings.version, description=settings.description, openapi_tags=TAGS)
 app.add_middleware(RequestLoggingMiddleware)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,  # явный список, никогда не "*"
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 app.include_router(health.router)
-app.include_router(authors.router, prefix=settings.api_prefix)
-app.include_router(books.router, prefix=settings.api_prefix)
+for module in (auth, authors, books, loans):
+    app.include_router(module.router, prefix=settings.api_prefix)
