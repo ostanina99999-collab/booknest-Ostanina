@@ -72,3 +72,10 @@
 |---|---|---|---|
 | POST | `/api/v1/books/{id}/loans` | Оформить выдачу | 201, 404, 409 (книга уже выдана) |
 | PATCH | `/api/v1/loans/{id}` с телом `{"status": "returned"}` | Вернуть книгу | 200, 404, 409 |
+
+## Изменения в Лаб. 9
+
+- Данные хранятся в PostgreSQL. У книги вместо `genre` и `available` — список `genres` и число `total_copies`; в ответ добавлены `author_name` и `available_copies` (вычисляется).
+- `POST /auth/register`, `POST /auth/token`, `POST /auth/refresh`, `GET /auth/me`.
+- `GET /loans`, `GET /loans/{id}`, `POST /loans` (взять), `PATCH /loans/{id}` с телом `{"returned": true}` (вернуть).
+- Изменять книги и авторов может только библиотекарь: 401 без токена, 403 без прав. См. `permissions.md`.

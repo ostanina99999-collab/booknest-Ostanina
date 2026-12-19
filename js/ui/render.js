@@ -1,13 +1,6 @@
 import { isWished, getViewState, totalPages } from '../lib/books.js';
 import { errorMessage } from '../lib/errors.js';
-
-// Создаёт элемент. Текст всегда через textContent, поэтому innerHTML не нужен.
-export function el(tag, text, attrs = {}) {
-  const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
-  return node;
-}
+import { el } from './dom.js';
 
 function createCard(book, wished) {
   const item = el('li');

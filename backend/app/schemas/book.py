@@ -1,6 +1,6 @@
 """Схемы книги: Create (вход), Update (частичное обновление), Read (выход)."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -11,10 +11,11 @@ from app.schemas.validators import (
 )
 
 Genre = Literal["novel", "romance", "fantasy", "detective", "scifi"]
+GenreList = Annotated[list[Genre], Field(min_length=1, max_length=5, description="Жанры (связь M:N)")]
 BookSort = Literal["title", "-title", "year", "-year"]
 
 # Поля, которые нельзя явно обнулить через PATCH (description можно)
-_NOT_NULLABLE = ("title", "isbn", "author_id", "genre", "year", "available")
+_NOT_NULLABLE = ("title", "isbn", "author_id", "genres", "year", "total_copies")
 
 
 class BookCreate(BaseModel):
@@ -26,10 +27,10 @@ class BookCreate(BaseModel):
                     "title": "Dune",
                     "isbn": "978-0-441-01359-3",
                     "author_id": 1,
-                    "genre": "scifi",
+                    "genres": ["scifi", "novel"],
                     "year": 1965,
                     "description": "Роман о пустынной планете Арракис.",
-                    "available": True,
+                    "total_copies": 3,
                 }
             ]
         },
@@ -38,10 +39,10 @@ class BookCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200, description="Название")
     isbn: str = Field(description="ISBN-13, дефисы допускаются; хранится без дефисов")
     author_id: int = Field(ge=1, description="Идентификатор существующего автора")
-    genre: Genre = Field(description="Жанр")
+    genres: GenreList
     year: int = Field(ge=1450, le=CURRENT_YEAR, description="Год первой публикации")
     description: str | None = Field(default=None, max_length=1000, description="Описание")
-    available: bool = Field(default=True, description="Можно ли взять книгу сейчас")
+    total_copies: int = Field(default=1, ge=1, le=100, description="Сколько экземпляров в библиотеке")
 
     @field_validator("isbn")
     @classmethod
@@ -62,10 +63,10 @@ class BookUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     isbn: str | None = None
     author_id: int | None = Field(default=None, ge=1)
-    genre: Genre | None = None
+    genres: GenreList | None = None
     year: int | None = Field(default=None, ge=1450, le=CURRENT_YEAR)
     description: str | None = Field(default=None, max_length=1000)
-    available: bool | None = None
+    total_copies: int | None = Field(default=None, ge=1, le=100)
 
     @field_validator("isbn")
     @classmethod
@@ -85,22 +86,18 @@ class BookUpdate(BaseModel):
         return self
 
 
-class BookRead(BookCreate):
-    model_config = ConfigDict(
-        json_schema_extra={
-            "examples": [
-                {
-                    "id": 1,
-                    "title": "Dune",
-                    "isbn": "9780441013593",
-                    "author_id": 1,
-                    "genre": "scifi",
-                    "year": 1965,
-                    "description": "Роман о пустынной планете Арракис.",
-                    "available": True,
-                }
-            ]
-        },
-    )
+class BookRead(BaseModel):
+    """Ответ сервера: добавлены id, имя автора и число свободных экземпляров."""
+
+    model_config = ConfigDict(from_attributes=True)
 
     id: int = Field(ge=1, description="Идентификатор книги")
+    title: str
+    isbn: str
+    author_id: int
+    author_name: str
+    genres: list[Genre]
+    year: int
+    description: str | None
+    total_copies: int
+    available_copies: int = Field(description="Сколько экземпляров можно взять сейчас (вычисляется)")

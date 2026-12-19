@@ -2,7 +2,10 @@ import { getBook } from './api/books.js';
 import { errorMessage } from './lib/errors.js';
 import { isWished, toggleWish, DEFAULT_FILTERS } from './lib/books.js';
 import { loadSaved, save } from './storage.js';
-import { el } from './ui/render.js';
+import { el } from './ui/dom.js';
+import { renderNav } from './ui/nav.js';
+
+renderNav();
 
 const id = new URLSearchParams(location.search).get('id') ?? '';
 const defaults = { ...DEFAULT_FILTERS, wishlist: [] };

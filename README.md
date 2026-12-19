@@ -13,6 +13,7 @@
 | Лаб. 4 | `lab-4/api` | Интеграция с Open Library API |
 | Лаб. 7 | `lab-7/api` | Backend на FastAPI: REST API книг и авторов (папка `backend/`) |
 | Лаб. 8A | `lab-8a/schema` | Схема PostgreSQL, запросы и индексы (папка `db/`) |
+| Лаб. 9 | `lab-9/auth` | Аутентификация JWT, роли, выдачи, аудит безопасности |
 
 ## Запуск
 
@@ -32,13 +33,9 @@ node check.mjs
 
 Сеть в проверках подменена, интернет не нужен.
 
-## Backend (Лаб. 7)
+## Backend и база данных
 
-Серверная часть лежит в папке `backend/`. Запуск и проверки: см. `backend/README.md`. Спецификация API: `docs/api-design.md`.
-
-## База данных (Лаб. 8, часть A)
-
-Схема, данные и запросы лежат в папке `db/`, описание и порядок запуска: `db/README.md`.
+Запуск сервера, миграции и тесты: `backend/README.md`. Спецификация API: `docs/api-design.md`, права доступа: `docs/permissions.md`, аудит безопасности: `docs/security-review.md`. SQL-скрипты ЛР 8A: `db/README.md`.
 
 ## Лаб. 4: структура
 

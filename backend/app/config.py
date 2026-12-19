@@ -1,23 +1,24 @@
-"""Настройки приложения. Значения по умолчанию можно переопределить переменными окружения."""
+"""Настройки приложения: всё, что зависит от машины или секретно, приходит из окружения."""
 
-import os
-from dataclasses import dataclass
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-@dataclass(frozen=True)
-class Settings:
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
     title: str = "BookNest API"
-    version: str = "1.0.0"
-    description: str = (
-        "REST API книжного клуба BookNest: книги и авторы.\n\n"
-        "Данные хранятся в памяти процесса и пропадают при перезапуске (база данных появится в ЛР 8)."
-    )
+    version: str = "2.0.0"
+    description: str = "REST API книжного клуба BookNest: книги, авторы, пользователи и выдачи."
     api_prefix: str = "/api/v1"
-    seed_demo_data: bool = True
+
+    # Без значений по умолчанию: приложение не запустится, пока их не задали явно
+    database_url: str
+    secret_key: str = Field(min_length=32)
+
+    access_ttl_min: int = Field(default=15, ge=1, le=30)
+    refresh_ttl_days: int = Field(default=7, ge=1, le=7)
+    cors_origins: list[str] = []
 
 
-def load_settings() -> Settings:
-    return Settings(seed_demo_data=os.getenv("BOOKNEST_SEED", "1") == "1")
-
-
-settings = load_settings()
+settings = Settings()

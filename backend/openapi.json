@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "BookNest API",
-    "description": "REST API книжного клуба BookNest: книги и авторы.\n\nДанные хранятся в памяти процесса и пропадают при перезапуске (база данных появится в ЛР 8).",
-    "version": "1.0.0"
+    "description": "REST API книжного клуба BookNest: книги, авторы, пользователи и выдачи.",
+    "version": "2.0.0"
   },
   "paths": {
     "/health": {
@@ -26,6 +26,206 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Регистрация читателя",
+        "description": "Роль всегда `reader`: назначить себе другую роль через запрос нельзя.",
+        "operationId": "register_api_v1_auth_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRead"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "E-mail уже занят",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Слабый пароль или неверный e-mail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/token": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Вход (OAuth2 password flow)",
+        "operationId": "login_api_v1_auth_token_post",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_login_api_v1_auth_token_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPair"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Неверный e-mail или пароль",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Слишком много неудачных попыток",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Новый access-токен по refresh-токену",
+        "operationId": "refresh_api_v1_auth_refresh_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessToken"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refresh-токен недействителен или истёк",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Текущий пользователь",
+        "operationId": "me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
       }
     },
     "/api/v1/authors": {
@@ -115,6 +315,11 @@
         "summary": "Создать автора",
         "description": "Возвращает созданного автора с присвоенным `id`; адрес записи — в заголовке `Location`.",
         "operationId": "create_author_api_v1_authors_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -132,6 +337,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthorRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет действительного токена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав: нужна роль librarian",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -210,6 +435,11 @@
         "summary": "Частично обновить автора",
         "description": "Меняются только переданные поля.",
         "operationId": "update_author_api_v1_authors__author_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "author_id",
@@ -245,6 +475,26 @@
               }
             }
           },
+          "401": {
+            "description": "Нет действительного токена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав: нужна роль librarian",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Автора с таким id нет",
             "content": {
@@ -273,6 +523,11 @@
         ],
         "summary": "Удалить автора",
         "operationId": "delete_author_api_v1_authors__author_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "author_id",
@@ -290,6 +545,26 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет действительного токена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав: нужна роль librarian",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "404": {
             "description": "Автора с таким id нет",
@@ -431,10 +706,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Поиск по названию и описанию",
+              "description": "Поиск по названию, автору и описанию",
               "title": "Q"
             },
-            "description": "Поиск по названию и описанию"
+            "description": "Поиск по названию, автору и описанию"
           },
           {
             "name": "genre",
@@ -549,6 +824,11 @@
         "summary": "Создать книгу",
         "description": "Возвращает созданную книгу с присвоенным `id`; адрес новой записи — в заголовке `Location`.",
         "operationId": "create_book_api_v1_books_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -566,6 +846,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BookRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет действительного токена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав: нужна роль librarian",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -654,6 +954,11 @@
         "summary": "Частично обновить книгу",
         "description": "Меняются только переданные поля, остальные остаются прежними.",
         "operationId": "update_book_api_v1_books__book_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "book_id",
@@ -685,6 +990,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BookRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет действительного токена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав: нужна роль librarian",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -727,6 +1052,11 @@
         ],
         "summary": "Удалить книгу",
         "operationId": "delete_book_api_v1_books__book_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "book_id",
@@ -745,8 +1075,353 @@
           "204": {
             "description": "Successful Response"
           },
+          "401": {
+            "description": "Нет действительного токена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав: нужна роль librarian",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Книги с таким id нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "У книги есть выдачи",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/loans": {
+      "get": {
+        "tags": [
+          "loans"
+        ],
+        "summary": "Выдачи: свои (reader) или все (librarian)",
+        "operationId": "list_loans_api_v1_loans_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "active_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Только невозвращённые",
+              "default": false,
+              "title": "Active Only"
+            },
+            "description": "Только невозвращённые"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Номер страницы, начиная с 1",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Номер страницы, начиная с 1"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Записей на странице, 1–100",
+              "default": 20,
+              "title": "Size"
+            },
+            "description": "Записей на странице, 1–100"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_LoanRead_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет действительного токена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "loans"
+        ],
+        "summary": "Взять книгу",
+        "operationId": "create_loan_api_v1_loans_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет действительного токена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Книги нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Свободных экземпляров нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/loans/{loan_id}": {
+      "get": {
+        "tags": [
+          "loans"
+        ],
+        "summary": "Одна выдача",
+        "operationId": "get_loan_api_v1_loans__loan_id__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Loan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет действительного токена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Выдачи нет или она чужая",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "loans"
+        ],
+        "summary": "Вернуть книгу",
+        "operationId": "return_loan_api_v1_loans__loan_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Loan Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет действительного токена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Выдачи нет или она чужая",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Книга уже возвращена",
             "content": {
               "application/json": {
                 "schema": {
@@ -771,6 +1446,25 @@
   },
   "components": {
     "schemas": {
+      "AccessToken": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "const": "bearer",
+            "title": "Token Type",
+            "default": "bearer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token"
+        ],
+        "title": "AccessToken"
+      },
       "AuthorCreate": {
         "properties": {
           "name": {
@@ -924,6 +1618,65 @@
         "title": "AuthorUpdate",
         "description": "Все поля необязательны: обновляются только переданные."
       },
+      "Body_login_api_v1_auth_token_post": {
+        "properties": {
+          "grant_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^password$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Type"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "title": "Password"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "default": ""
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "format": "password",
+            "title": "Client Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "Body_login_api_v1_auth_token_post"
+      },
       "BookCreate": {
         "properties": {
           "title": {
@@ -944,17 +1697,22 @@
             "title": "Author Id",
             "description": "Идентификатор существующего автора"
           },
-          "genre": {
-            "type": "string",
-            "enum": [
-              "novel",
-              "romance",
-              "fantasy",
-              "detective",
-              "scifi"
-            ],
-            "title": "Genre",
-            "description": "Жанр"
+          "genres": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "novel",
+                "romance",
+                "fantasy",
+                "detective",
+                "scifi"
+              ]
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Genres",
+            "description": "Жанры (связь M:N)"
           },
           "year": {
             "type": "integer",
@@ -976,11 +1734,13 @@
             "title": "Description",
             "description": "Описание"
           },
-          "available": {
-            "type": "boolean",
-            "title": "Available",
-            "description": "Можно ли взять книгу сейчас",
-            "default": true
+          "total_copies": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Total Copies",
+            "description": "Сколько экземпляров в библиотеке",
+            "default": 1
           }
         },
         "type": "object",
@@ -988,109 +1748,103 @@
           "title",
           "isbn",
           "author_id",
-          "genre",
+          "genres",
           "year"
         ],
         "title": "BookCreate",
         "examples": [
           {
             "author_id": 1,
-            "available": true,
             "description": "Роман о пустынной планете Арракис.",
-            "genre": "scifi",
+            "genres": [
+              "scifi",
+              "novel"
+            ],
             "isbn": "978-0-441-01359-3",
             "title": "Dune",
+            "total_copies": 3,
             "year": 1965
           }
         ]
       },
       "BookRead": {
         "properties": {
-          "title": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Title",
-            "description": "Название"
-          },
-          "isbn": {
-            "type": "string",
-            "title": "Isbn",
-            "description": "ISBN-13, дефисы допускаются; хранится без дефисов"
-          },
-          "author_id": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Author Id",
-            "description": "Идентификатор существующего автора"
-          },
-          "genre": {
-            "type": "string",
-            "enum": [
-              "novel",
-              "romance",
-              "fantasy",
-              "detective",
-              "scifi"
-            ],
-            "title": "Genre",
-            "description": "Жанр"
-          },
-          "year": {
-            "type": "integer",
-            "maximum": 2026.0,
-            "minimum": 1450.0,
-            "title": "Year",
-            "description": "Год первой публикации"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 1000
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description",
-            "description": "Описание"
-          },
-          "available": {
-            "type": "boolean",
-            "title": "Available",
-            "description": "Можно ли взять книгу сейчас",
-            "default": true
-          },
           "id": {
             "type": "integer",
             "minimum": 1.0,
             "title": "Id",
             "description": "Идентификатор книги"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "isbn": {
+            "type": "string",
+            "title": "Isbn"
+          },
+          "author_id": {
+            "type": "integer",
+            "title": "Author Id"
+          },
+          "author_name": {
+            "type": "string",
+            "title": "Author Name"
+          },
+          "genres": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "novel",
+                "romance",
+                "fantasy",
+                "detective",
+                "scifi"
+              ]
+            },
+            "type": "array",
+            "title": "Genres"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "total_copies": {
+            "type": "integer",
+            "title": "Total Copies"
+          },
+          "available_copies": {
+            "type": "integer",
+            "title": "Available Copies",
+            "description": "Сколько экземпляров можно взять сейчас (вычисляется)"
           }
         },
         "type": "object",
         "required": [
+          "id",
           "title",
           "isbn",
           "author_id",
-          "genre",
+          "author_name",
+          "genres",
           "year",
-          "id"
+          "description",
+          "total_copies",
+          "available_copies"
         ],
         "title": "BookRead",
-        "examples": [
-          {
-            "author_id": 1,
-            "available": true,
-            "description": "Роман о пустынной планете Арракис.",
-            "genre": "scifi",
-            "id": 1,
-            "isbn": "9780441013593",
-            "title": "Dune",
-            "year": 1965
-          }
-        ]
+        "description": "Ответ сервера: добавлены id, имя автора и число свободных экземпляров."
       },
       "BookUpdate": {
         "properties": {
@@ -1130,23 +1884,29 @@
             ],
             "title": "Author Id"
           },
-          "genre": {
+          "genres": {
             "anyOf": [
               {
-                "type": "string",
-                "enum": [
-                  "novel",
-                  "romance",
-                  "fantasy",
-                  "detective",
-                  "scifi"
-                ]
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "novel",
+                    "romance",
+                    "fantasy",
+                    "detective",
+                    "scifi"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 5,
+                "minItems": 1,
+                "description": "Жанры (связь M:N)"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Genre"
+            "title": "Genres"
           },
           "year": {
             "anyOf": [
@@ -1173,16 +1933,18 @@
             ],
             "title": "Description"
           },
-          "available": {
+          "total_copies": {
             "anyOf": [
               {
-                "type": "boolean"
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Available"
+            "title": "Total Copies"
           }
         },
         "type": "object",
@@ -1237,6 +1999,118 @@
           "version"
         ],
         "title": "Health"
+      },
+      "LoanBook": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "LoanBook"
+      },
+      "LoanCreate": {
+        "properties": {
+          "book_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Book Id"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At",
+            "description": "Вернуть до; по умолчанию через 14 дней"
+          }
+        },
+        "type": "object",
+        "required": [
+          "book_id"
+        ],
+        "title": "LoanCreate"
+      },
+      "LoanRead": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "user_id": {
+            "type": "integer",
+            "title": "User Id"
+          },
+          "user_email": {
+            "type": "string",
+            "title": "User Email"
+          },
+          "book": {
+            "$ref": "#/components/schemas/LoanBook"
+          },
+          "loaned_at": {
+            "type": "string",
+            "format": "date",
+            "title": "Loaned At"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date",
+            "title": "Due At"
+          },
+          "returned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "user_email",
+          "book",
+          "loaned_at",
+          "due_at",
+          "returned_at"
+        ],
+        "title": "LoanRead"
+      },
+      "LoanUpdate": {
+        "properties": {
+          "returned": {
+            "type": "boolean",
+            "const": true,
+            "title": "Returned",
+            "description": "Отметить возврат"
+          }
+        },
+        "type": "object",
+        "required": [
+          "returned"
+        ],
+        "title": "LoanUpdate"
       },
       "Page_AuthorRead_": {
         "properties": {
@@ -1312,6 +2186,145 @@
         ],
         "title": "Page[BookRead]"
       },
+      "Page_LoanRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LoanRead"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "Сколько записей всего (без учёта страниц)"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "Номер текущей страницы"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Size",
+            "description": "Размер страницы"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "title": "Page[LoanRead]"
+      },
+      "RefreshRequest": {
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "title": "Refresh Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "refresh_token"
+        ],
+        "title": "RefreshRequest"
+      },
+      "TokenPair": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "refresh_token": {
+            "type": "string",
+            "title": "Refresh Token"
+          },
+          "token_type": {
+            "type": "string",
+            "const": "bearer",
+            "title": "Token Type",
+            "default": "bearer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "refresh_token"
+        ],
+        "title": "TokenPair"
+      },
+      "UserCreate": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 72,
+            "minLength": 8,
+            "title": "Password",
+            "description": "От 8 символов, буквы и цифры"
+          },
+          "full_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Full Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "full_name"
+        ],
+        "title": "UserCreate",
+        "examples": [
+          {
+            "email": "student@booknest.test",
+            "full_name": "Айша Серикова",
+            "password": "Kniga2026"
+          }
+        ]
+      },
+      "UserRead": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "reader",
+              "librarian",
+              "admin"
+            ],
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "role"
+        ],
+        "title": "UserRead"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -1352,9 +2365,24 @@
         ],
         "title": "ValidationError"
       }
+    },
+    "securitySchemes": {
+      "OAuth2PasswordBearer": {
+        "type": "oauth2",
+        "flows": {
+          "password": {
+            "scopes": {},
+            "tokenUrl": "/api/v1/auth/token"
+          }
+        }
+      }
     }
   },
   "tags": [
+    {
+      "name": "auth",
+      "description": "Регистрация, вход и токены"
+    },
     {
       "name": "books",
       "description": "Книги каталога"
@@ -1362,6 +2390,10 @@
     {
       "name": "authors",
       "description": "Авторы и их книги"
+    },
+    {
+      "name": "loans",
+      "description": "Выдачи книг"
     },
     {
       "name": "health",

@@ -44,6 +44,7 @@ class AuthorUpdate(BaseModel):
 
 class AuthorRead(AuthorCreate):
     model_config = ConfigDict(
+        from_attributes=True,
         json_schema_extra={"examples": [{"id": 1, "name": "Frank Herbert", "country": "USA", "birth_year": 1920}]},
     )
 

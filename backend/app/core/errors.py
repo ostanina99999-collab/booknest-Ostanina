@@ -27,3 +27,10 @@ def unprocessable(message: str) -> HTTPException:
 def error_doc(description: str) -> dict[str, Any]:
     """Фрагмент для параметра responses= : показывает код ошибки в Swagger UI."""
     return {"model": ErrorResponse, "description": description}
+
+
+# Общие ответы эндпоинтов, доступных только библиотекарю
+STAFF_ERRORS: dict[int | str, dict[str, Any]] = {
+    401: error_doc("Нет действительного токена"),
+    403: error_doc("Недостаточно прав: нужна роль librarian"),
+}
