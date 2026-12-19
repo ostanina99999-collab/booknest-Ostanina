@@ -2,11 +2,11 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.core.deps import CurrentUser, UserRepoDep
-from app.core.errors import conflict, error_doc
+from app.core.errors import ConflictError, UnauthorizedError, error_doc
 from app.core.rate_limit import login_limiter
 from app.core.security import (
     DUMMY_HASH,
@@ -33,7 +33,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 )
 def register(payload: UserCreate, users: UserRepoDep) -> User:
     if users.find_by_email(payload.email) is not None:
-        raise conflict("Пользователь с таким e-mail уже зарегистрирован")
+        raise ConflictError("Пользователь с таким e-mail уже зарегистрирован")
     return users.add(email=payload.email, password_hash=hash_password(payload.password), full_name=payload.full_name)
 
 
@@ -53,7 +53,7 @@ def login(request: Request, form: Annotated[OAuth2PasswordRequestForm, Depends()
     if user is None or not password_ok or not user.is_active:
         login_limiter.fail(key)
         # Один текст на все случаи: по ответу нельзя узнать, есть ли такой e-mail
-        raise HTTPException(401, "Неверный e-mail или пароль", headers={"WWW-Authenticate": "Bearer"})
+        raise UnauthorizedError("Неверный e-mail или пароль")
 
     login_limiter.reset(key)
     return TokenPair(access_token=create_access_token(user.id, user.role), refresh_token=create_refresh_token(user.id))
@@ -71,7 +71,7 @@ def refresh(payload: RefreshRequest, users: UserRepoDep) -> AccessToken:
     except InvalidTokenError:
         user = None
     if user is None or not user.is_active:
-        raise HTTPException(401, "Сессия истекла, войдите снова", headers={"WWW-Authenticate": "Bearer"})
+        raise UnauthorizedError("Сессия истекла, войдите снова")
     return AccessToken(access_token=create_access_token(user.id, user.role))
 
 

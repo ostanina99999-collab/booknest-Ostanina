@@ -5,7 +5,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Path, Query, Response
 
 from app.core.deps import STAFF, AuthorRepoDep, BookRepoDep, require_role
-from app.core.errors import STAFF_ERRORS, conflict, error_doc, not_found
+from app.core.errors import STAFF_ERRORS, ConflictError, NotFoundError, error_doc
 from app.core.pagination import Page, PaginationDep
 from app.db import DbDep
 from app.models import Author
@@ -46,7 +46,7 @@ def list_authors(
 def get_author(author_id: AuthorId, repo: AuthorRepoDep) -> Author:
     author = repo.get(author_id)
     if author is None:
-        raise not_found("Author", author_id)
+        raise NotFoundError(f"Автор {author_id} не найден")
     return author
 
 
@@ -62,7 +62,7 @@ def list_author_books(
     author_id: AuthorId, pagination: PaginationDep, db: DbDep, authors: AuthorRepoDep, books: BookRepoDep
 ) -> dict[str, Any]:
     if authors.get(author_id) is None:
-        raise not_found("Author", author_id)
+        raise NotFoundError(f"Автор {author_id} не найден")
     return pagination.paginate(db, books.query(author_id=author_id))
 
 
@@ -97,7 +97,7 @@ def create_author(payload: AuthorCreate, response: Response, repo: AuthorRepoDep
 def update_author(author_id: AuthorId, payload: AuthorUpdate, repo: AuthorRepoDep) -> Author:
     author = repo.get(author_id)
     if author is None:
-        raise not_found("Author", author_id)
+        raise NotFoundError(f"Автор {author_id} не найден")
     return repo.update(author, payload.model_dump(exclude_unset=True))
 
 
@@ -115,8 +115,8 @@ def update_author(author_id: AuthorId, payload: AuthorUpdate, repo: AuthorRepoDe
 def delete_author(author_id: AuthorId, authors: AuthorRepoDep, books: BookRepoDep) -> Response:
     author = authors.get(author_id)
     if author is None:
-        raise not_found("Author", author_id)
+        raise NotFoundError(f"Автор {author_id} не найден")
     if books.has_books_of(author_id):
-        raise conflict(f"Author {author_id} still has books")
+        raise ConflictError("У автора есть книги: сначала удалите их")
     authors.delete(author)
     return Response(status_code=204)

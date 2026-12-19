@@ -1,6 +1,6 @@
-import { DEFAULT_FILTERS, toggleWish, isQueryTooShort, totalPages } from './lib/books.js';
+import { DEFAULT_FILTERS, buildSearchParams, toggleWish, isQueryTooShort, totalPages } from './lib/books.js';
 import { debounce } from './lib/debounce.js';
-import { searchBooks } from './api/books.js';
+import { getBooks } from './api/library.js';
 import { loadSaved, save } from './storage.js';
 import { render } from './ui/render.js';
 import { renderNav } from './ui/nav.js';
@@ -41,7 +41,7 @@ async function load() {
   draw();
 
   try {
-    const data = await searchBooks(state, state.page, { signal: own.signal });
+    const data = await getBooks(buildSearchParams(state, state.page), { signal: own.signal });
     view = { ...view, items: data.items, total: data.total };
   } catch (error) {
     if (error.name === 'AbortError') return; // отмена — не ошибка для пользователя
@@ -64,7 +64,7 @@ form.addEventListener('input', (event) => {
     query: form.elements.q.value,
     genre: form.elements.genre.value,
     sort: form.elements.sort.value,
-    onlyEbooks: form.elements.ebooks.checked,
+    onlyAvailable: form.elements.available.checked,
     page: 1,
   };
   if (event.target.name === 'q') {
@@ -103,7 +103,7 @@ document.querySelector('main').addEventListener('click', (event) => {
   switch (button.dataset.action) {
     case 'toggle-wish':
     case 'remove-wish': {
-      const book = findBook(button.dataset.id);
+      const book = findBook(Number(button.dataset.id));
       if (book) setState({ wishlist: toggleWish(state.wishlist, book) });
       break;
     }
@@ -126,19 +126,5 @@ document.querySelector('main').addEventListener('click', (event) => {
       break;
   }
 });
-
-// Если файла обложки нет — подставляем заглушку.
-// Событие error не всплывает, поэтому слушаем его на стадии перехвата (третий аргумент true).
-const NO_COVER = 'images/no-cover.svg';
-document.querySelector('main').addEventListener(
-  'error',
-  (event) => {
-    const img = event.target;
-    if (img.tagName !== 'IMG' || img.dataset.fallback === '1') return;
-    img.dataset.fallback = '1';
-    img.src = NO_COVER;
-  },
-  true,
-);
 
 load();

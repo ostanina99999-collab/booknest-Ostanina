@@ -45,14 +45,14 @@
                 <p>
                     <label for="sort">Сортировка</label>
                     <select id="sort" name="sort">
-                        <option value="relevance">По релевантности</option>
-                        <option value="new">Сначала новые</option>
-                        <option value="rating">По рейтингу</option>
+                        <option value="title">По названию</option>
+                        <option value="-year">Сначала новые</option>
+                        <option value="year">Сначала старые</option>
                     </select>
                 </p>
                 <p>
-                    <input type="checkbox" id="ebooks" name="ebooks" value="1">
-                    <label for="ebooks">Только с электронной версией</label>
+                    <input type="checkbox" id="available" name="available" value="1">
+                    <label for="available">Только свободные сейчас</label>
                 </p>
                 <button class="btn" type="button" data-action="reset">Сбросить фильтры</button>
             </fieldset>

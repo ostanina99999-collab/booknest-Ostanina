@@ -259,3 +259,32 @@ td {
     align-items: center;
     gap: var(--space-2);
 }
+
+/* ---------- Обложка без изображения (Лаб. 10) ---------- */
+.cover {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 10rem;
+    aspect-ratio: var(--ratio-cover);
+    align-self: center;
+    padding: var(--space-4);
+    font-family: var(--font-heading);
+    font-size: var(--font-size-small);
+    color: #fff;
+    background: #6b3a4a;
+    border-radius: var(--radius-s);
+    box-shadow: var(--shadow-cover);
+}
+
+.cover__title {
+    font-size: var(--font-size-h3);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-tight);
+}
+
+.cover--scifi { background: #24435c; }
+.cover--fantasy { background: #355239; }
+.cover--detective { background: #3d3a4f; }
+.cover--romance { background: #8c2f4b; }

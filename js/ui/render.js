@@ -1,33 +1,34 @@
-import { isWished, getViewState, totalPages } from '../lib/books.js';
-import { errorMessage } from '../lib/errors.js';
+import { GENRE_NAMES, isWished, getViewState, totalPages } from '../lib/books.js';
+import { toUserMessage } from '../lib/errors.js';
 import { el } from './dom.js';
+
+// Обложка рисуется стилями: в каталоге библиотеки нет изображений, цвет зависит от жанра
+export function createCover(book) {
+  const cover = el('div', undefined, { class: `cover cover--${book.genres[0]}`, 'aria-hidden': 'true' });
+  cover.append(el('span', book.title, { class: 'cover__title' }), el('span', book.author_name));
+  return cover;
+}
+
+export const genreText = (book) => book.genres.map((code) => GENRE_NAMES[code] ?? code).join(', ');
 
 function createCard(book, wished) {
   const item = el('li');
   const card = el('article', undefined, { class: 'card' });
 
-  const figure = el('figure');
-  figure.append(
-    el('img', undefined, {
-      src: book.cover,
-      alt: `Обложка книги «${book.title}»`,
-      width: '300',
-      height: '450',
-      loading: 'lazy',
-    }),
-  );
-
   const title = el('h3');
-  title.append(el('a', book.title, { href: `book.html?id=${encodeURIComponent(book.id)}` }));
+  title.append(el('a', book.title, { href: `book.html?id=${book.id}` }));
 
-  const meta = el('p', `${book.author}`);
-  if (book.year) {
-    meta.append(' · ', el('time', String(book.year), { datetime: String(book.year) }));
+  const meta = el('p', `${book.author_name} · `);
+  meta.append(el('time', String(book.year), { datetime: String(book.year) }), ` · ${genreText(book)}`);
+
+  const free = book.available_copies;
+  card.append(createCover(book), title, meta);
+  card.append(el('p', free > 0 ? `Свободно: ${free} из ${book.total_copies}` : 'Все экземпляры на руках'));
+  if (free > 0) {
+    card.append(
+      el('a', 'Взять', { class: 'btn btn--ghost', href: `loan.html?book=${book.id}`, 'aria-label': `Взять «${book.title}»` }),
+    );
   }
-  if (book.rating) meta.append(` · рейтинг ${book.rating}`);
-
-  card.append(figure, title, meta);
-  if (book.hasEbook) card.append(el('p', 'Есть электронная версия'));
 
   card.append(
     el('button', wished ? 'В моём списке' : 'Хочу прочитать', {
@@ -49,7 +50,7 @@ function syncForm(state) {
   if (form.elements.q.value !== state.query) form.elements.q.value = state.query;
   if (form.elements.genre.value !== state.genre) form.elements.genre.value = state.genre;
   if (form.elements.sort.value !== state.sort) form.elements.sort.value = state.sort;
-  form.elements.ebooks.checked = state.onlyEbooks;
+  form.elements.available.checked = state.onlyAvailable;
 }
 
 // Единое место, где переключаются состояния: на экране всегда ровно одно
@@ -75,7 +76,7 @@ function renderState(name, view) {
     name === 'success' ? `Найдено книг: ${view.total}` : TITLES[name];
 
   if (name === 'error') {
-    document.querySelector('#error-message').textContent = errorMessage(view.error);
+    document.querySelector('#error-message').textContent = toUserMessage(view.error);
   }
   if (name === 'empty') {
     document.querySelector('#empty-message').textContent = view.tooShort

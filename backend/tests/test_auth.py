@@ -61,7 +61,7 @@ def test_failed_login_message_is_the_same(client: TestClient, reader: User, make
 
 
 def message(body: dict[str, str]) -> str:
-    return body["detail"]
+    return body["message"]
 
 
 def test_sixth_failed_login_returns_429(client: TestClient, reader: User) -> None:

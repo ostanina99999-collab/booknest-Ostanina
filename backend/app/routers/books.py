@@ -5,7 +5,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Path, Query, Response
 
 from app.core.deps import STAFF, AuthorRepoDep, BookRepoDep, require_role
-from app.core.errors import STAFF_ERRORS, conflict, error_doc, not_found, unprocessable
+from app.core.errors import STAFF_ERRORS, ConflictError, NotFoundError, UnprocessableError, error_doc
 from app.core.pagination import Page, PaginationDep
 from app.db import DbDep
 from app.models import Book
@@ -50,7 +50,7 @@ def list_books(
 def get_book(book_id: BookId, repo: BookRepoDep) -> Book:
     book = repo.get(book_id)
     if book is None:
-        raise not_found("Book", book_id)
+        raise NotFoundError(f"Книга {book_id} не найдена")
     return book
 
 
@@ -69,9 +69,9 @@ def get_book(book_id: BookId, repo: BookRepoDep) -> Book:
 )
 def create_book(payload: BookCreate, response: Response, repo: BookRepoDep, authors: AuthorRepoDep) -> Book:
     if authors.get(payload.author_id) is None:
-        raise unprocessable(f"Author with id {payload.author_id} does not exist")
+        raise UnprocessableError(f"Автора {payload.author_id} нет в базе")
     if repo.find_by_isbn(payload.isbn) is not None:
-        raise conflict(f"Book with ISBN {payload.isbn} already exists")
+        raise ConflictError(f"Книга с ISBN {payload.isbn} уже есть в каталоге")
     book = repo.add(payload.model_dump())
     response.headers["Location"] = f"/api/v1/books/{book.id}"
     return book
@@ -94,16 +94,16 @@ def create_book(payload: BookCreate, response: Response, repo: BookRepoDep, auth
 def update_book(book_id: BookId, payload: BookUpdate, repo: BookRepoDep, authors: AuthorRepoDep) -> Book:
     book = repo.get(book_id)
     if book is None:
-        raise not_found("Book", book_id)
+        raise NotFoundError(f"Книга {book_id} не найдена")
     changes = payload.model_dump(exclude_unset=True)
     if "author_id" in changes and authors.get(changes["author_id"]) is None:
-        raise unprocessable(f"Author with id {changes['author_id']} does not exist")
+        raise UnprocessableError(f"Автора {changes['author_id']} нет в базе")
     if "isbn" in changes:
         owner = repo.find_by_isbn(changes["isbn"])
         if owner is not None and owner.id != book_id:
-            raise conflict(f"Book with ISBN {changes['isbn']} already exists")
+            raise ConflictError(f"Книга с ISBN {changes['isbn']} уже есть в каталоге")
     if changes.get("total_copies", book.total_copies) < book.on_loan:
-        raise conflict(f"На руках уже {book.on_loan} экз.: меньше указать нельзя")
+        raise ConflictError(f"На руках уже {book.on_loan} экз.: меньше указать нельзя")
     return repo.update(book, changes)
 
 
@@ -117,8 +117,8 @@ def update_book(book_id: BookId, payload: BookUpdate, repo: BookRepoDep, authors
 def delete_book(book_id: BookId, repo: BookRepoDep) -> Response:
     book = repo.get(book_id)
     if book is None:
-        raise not_found("Book", book_id)
+        raise NotFoundError(f"Книга {book_id} не найдена")
     if repo.has_loans(book_id):
-        raise conflict("У книги есть история выдач, удалить её нельзя")
+        raise ConflictError("У книги есть история выдач, удалить её нельзя")
     repo.delete(book)
     return Response(status_code=204)

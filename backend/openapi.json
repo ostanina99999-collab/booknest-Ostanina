@@ -3,7 +3,7 @@
   "info": {
     "title": "BookNest API",
     "description": "REST API книжного клуба BookNest: книги, авторы, пользователи и выдачи.",
-    "version": "2.0.0"
+    "version": "2.1.0"
   },
   "paths": {
     "/health": {
@@ -1953,21 +1953,41 @@
       },
       "ErrorResponse": {
         "properties": {
-          "detail": {
+          "code": {
             "type": "string",
-            "title": "Detail",
-            "description": "Что пошло не так",
+            "title": "Code",
+            "description": "Машинный код ошибки",
             "examples": [
-              "Book with id 42 not found"
+              "not_found"
             ]
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Текст, который можно показать пользователю",
+            "examples": [
+              "Книга 42 не найдена"
+            ]
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details",
+            "description": "Подробности, например список полей"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "Идентификатор запроса, тот же, что в заголовке X-Request-ID и в логе"
           }
         },
         "type": "object",
         "required": [
-          "detail"
+          "code",
+          "message",
+          "request_id"
         ],
-        "title": "ErrorResponse",
-        "description": "Тело ответа при ошибках 404, 409 и ручных 422."
+        "title": "ErrorResponse"
       },
       "HTTPValidationError": {
         "properties": {

@@ -6,7 +6,7 @@
 import time
 from collections import defaultdict
 
-from fastapi import HTTPException
+from app.core.errors import TooManyAttemptsError
 
 
 class LoginLimiter:
@@ -22,8 +22,8 @@ class LoginLimiter:
             self._failures[key] = recent
         if len(recent) >= self.attempts:
             wait = int(self.window - (now - recent[0])) + 1
-            raise HTTPException(
-                429, "Слишком много попыток входа. Попробуйте позже.", headers={"Retry-After": str(wait)}
+            raise TooManyAttemptsError(
+                "Слишком много попыток входа. Попробуйте позже.", headers={"Retry-After": str(wait)}
             )
 
     def fail(self, key: str) -> None:

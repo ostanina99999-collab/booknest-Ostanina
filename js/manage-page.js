@@ -1,10 +1,10 @@
 import { createBook, deleteBook, getAuthors, getBooks, updateBook } from './api/library.js';
 import { requireAuth } from './auth/guard.js';
-import { GENRE_NAMES } from './lib/books.js';
-import { apiMessage } from './lib/errors.js';
+import { toUserMessage } from './lib/errors.js';
 import { validateBook } from './lib/validate.js';
 import { el, onSubmit, renderPanel, showMessage, table } from './ui/dom.js';
 import { renderNav } from './ui/nav.js';
+import { genreText } from './ui/render.js';
 
 const user = requireAuth({ staff: true });
 const form = document.querySelector('#book-form');
@@ -34,7 +34,7 @@ function actions(book) {
       showMessage(message, `Книга «${book.title}» удалена`);
       await loadBooks();
     } catch (error) {
-      showMessage(message, `${book.title}: ${apiMessage(error)}`);
+      showMessage(message, `${book.title}: ${toUserMessage(error)}`);
       remove.disabled = false;
     }
   });
@@ -56,7 +56,7 @@ async function loadBooks() {
           items.map((book) => [
             book.title,
             book.author_name,
-            book.genres.map((code) => GENRE_NAMES[code]).join(', '),
+            genreText(book),
             String(book.year),
             `${book.available_copies} из ${book.total_copies}`,
             actions(book),
@@ -64,7 +64,7 @@ async function loadBooks() {
         ),
     });
   } catch (error) {
-    renderPanel(list, { error: apiMessage(error), onRetry: loadBooks });
+    renderPanel(list, { error: toUserMessage(error), onRetry: loadBooks });
   }
 }
 
@@ -94,8 +94,8 @@ if (user) {
       form.reset();
       await loadBooks();
     },
-    apiMessage,
+    toUserMessage,
   );
-  loadAuthors().catch((error) => showMessage(message, apiMessage(error)));
+  loadAuthors().catch((error) => showMessage(message, toUserMessage(error)));
   loadBooks();
 }

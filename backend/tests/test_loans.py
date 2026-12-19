@@ -17,7 +17,9 @@ def test_cannot_issue_book_without_free_copies(
 ) -> None:
     other = bearer(make_user("other@booknest.test"))
     assert client.post(LOANS, json={"book_id": book.id}, headers=other).status_code == 201
-    assert client.post(LOANS, json={"book_id": book.id}, headers=reader_auth).status_code == 409
+    refused = client.post(LOANS, json={"book_id": book.id}, headers=reader_auth)
+    assert refused.status_code == 409
+    assert refused.json()["code"] == "conflict"
 
 
 def test_returned_book_can_be_issued_again(client: TestClient, reader_auth: Headers, book: Book) -> None:
