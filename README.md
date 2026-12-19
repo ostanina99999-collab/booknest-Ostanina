@@ -1,6 +1,54 @@
 # BookNest
 
-Учебный проект по дисциплине «Современные веб-технологии». Каталог книг для книжного клуба университета.
+Веб-приложение книжного клуба университета: читатели ищут книги и берут их на срок, библиотекарь ведёт каталог и видит все выдачи. Учебный проект по дисциплине «Современные веб-технологии».
+
+## Стек
+
+- Клиент: HTML, CSS, JavaScript (ES-модули), Vite, Vitest, Testing Library
+- Сервер: Python, FastAPI, SQLAlchemy 2.0, Alembic, pytest
+- База данных: PostgreSQL
+
+## Схема БД
+
+Семь таблиц: `authors`, `books`, `genres`, `book_genres`, `users`, `profiles`, `loans`. ER-диаграмма и описание ограничений: `db/README.md`. Структура меняется только миграциями (`backend/migrations`).
+
+## Запуск
+
+Нужны Python 3.12+, Node.js 22+ и PostgreSQL. Открывается два окна терминала.
+
+1. Сервер: выполните шаги из `backend/README.md` (базы, `.env`, миграции, данные). Он запускается на http://localhost:8001.
+2. Клиент, из корня проекта:
+
+```
+npm install
+npm run dev
+```
+
+Откройте http://localhost:5173. Запросы `/api` Vite передаёт серверу, поэтому CORS в разработке не нужен.
+
+## Переменные окружения
+
+| Переменная | Файл | Назначение |
+|---|---|---|
+| `DATABASE_URL` | `backend/.env` | адрес рабочей базы, обязательна |
+| `TEST_DATABASE_URL` | `backend/.env` | адрес тестовой базы, имя должно оканчиваться на `_test` |
+| `SECRET_KEY` | `backend/.env` | ключ подписи JWT, обязателен, от 32 символов |
+| `ACCESS_TTL_MIN`, `REFRESH_TTL_DAYS` | `backend/.env` | срок жизни токенов |
+| `CORS_ORIGINS`, `LOG_LEVEL` | `backend/.env` | разрешённые источники и уровень журнала |
+| `DEMO_PASSWORD` | `backend/.env` | пароль демо-пользователей |
+| `API_TARGET`, `WEB_PORT` | `.env` | куда передавать `/api` и порт клиента (есть значения по умолчанию) |
+| `VITE_API_BASE_URL` | `.env` | базовый адрес API в браузере, не секрет |
+
+## Тесты
+
+```
+npm test                  # клиент
+cd backend; pytest -q     # сервер, на отдельной базе booknest_test
+```
+
+## Документы
+
+`docs/api-design.md` — API, `docs/permissions.md` — права доступа, `docs/security-review.md` — аудит безопасности.
 
 ## Лабораторные работы
 
@@ -11,52 +59,11 @@
 | Лаб. 2 | `lab-2/styles` | Адаптивная вёрстка, дизайн-токены, тёмная тема |
 | Лаб. 3 | `lab-3/js-app` | Интерактивный каталог на JavaScript |
 | Лаб. 4 | `lab-4/api` | Интеграция с Open Library API |
-| Лаб. 7 | `lab-7/api` | Backend на FastAPI: REST API книг и авторов (папка `backend/`) |
-| Лаб. 8A | `lab-8a/schema` | Схема PostgreSQL, запросы и индексы (папка `db/`) |
+| Лаб. 7 | `lab-7/backend` | Backend на FastAPI |
+| Лаб. 8A | `lab-8a/schema` | Схема PostgreSQL, запросы и индексы |
 | Лаб. 9 | `lab-9/auth` | Аутентификация JWT, роли, выдачи, аудит безопасности |
+| Лаб. 10 | `lab-10/integration` | Клиент на собственном API, единый формат ошибок, тесты |
 
-## Запуск
+## Использование AI
 
-Модули ES не работают с `file://`, нужен локальный сервер. Из корня проекта:
-
-```
-python -m http.server 8000
-```
-
-Откройте http://localhost:8000/index.html
-
-## Проверка логики без браузера
-
-```
-node check.mjs
-```
-
-Сеть в проверках подменена, интернет не нужен.
-
-## Backend и база данных
-
-Запуск сервера, миграции и тесты: `backend/README.md`. Спецификация API: `docs/api-design.md`, права доступа: `docs/permissions.md`, аудит безопасности: `docs/security-review.md`. SQL-скрипты ЛР 8A: `db/README.md`.
-
-## Лаб. 4: структура
-
-```
-js/
-  api/client.js     единственное место с fetch, класс ApiError, проверка response.ok
-  api/books.js      searchBooks(), getBook() (Promise.all для независимых запросов)
-  lib/books.js      чистые функции: сборка запроса, пагинация, состояния, список желаемого
-  lib/errors.js     тексты ошибок по типу сбоя (сеть / 4xx / 5xx / не JSON)
-  lib/debounce.js   debounce 350 мс
-  ui/render.js      единственное место, которое меняет страницу
-  main.js           состояние, AbortController, события
-  book-page.js      страница деталей книги
-docs/lab4/api-collection.json   коллекция запросов для Thunder Client
-```
-
-## Четыре состояния каталога
-
-На экране всегда ровно одно: `loading`, `success`, `empty`, `error`.
-Состояние вычисляется функцией `getViewState()` и применяется в одном месте (`showPanel()` в `ui/render.js`).
-
-## Источник данных
-
-[Open Library API](https://openlibrary.org/developers/api): поиск `/search.json`, книга `/works/{id}.json`.
+При разработке использовался AI-ассистент Claude (Anthropic).

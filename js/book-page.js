@@ -1,9 +1,10 @@
-import { getBook } from './api/books.js';
-import { errorMessage } from './lib/errors.js';
+import { getBook } from './api/library.js';
+import { toUserMessage } from './lib/errors.js';
 import { isWished, toggleWish, DEFAULT_FILTERS } from './lib/books.js';
 import { loadSaved, save } from './storage.js';
 import { el } from './ui/dom.js';
 import { renderNav } from './ui/nav.js';
+import { createCover, genreText } from './ui/render.js';
 
 renderNav();
 
@@ -35,34 +36,29 @@ function renderWishButton(book) {
 }
 
 function renderBook(book) {
-  const author = book.authors.join(', ') || 'Автор не указан';
   document.title = `BookNest — ${book.title}`;
   document.querySelector('#book-title').textContent = book.title;
   document.querySelector('#crumb').textContent = book.title;
-
-  const cover = document.querySelector('#book-cover');
-  cover.src = book.cover;
-  cover.alt = `Обложка книги «${book.title}»`;
+  document.querySelector('#book-cover').replaceChildren(createCover(book));
 
   const facts = document.querySelector('#book-facts');
   facts.replaceChildren();
-  addFact(facts, 'Автор', author);
+  addFact(facts, 'Автор', book.author_name);
   addFact(facts, 'Год первой публикации', book.year);
-  addFact(
-    facts,
-    'Рейтинг',
-    book.rating ? `${book.rating} (оценок: ${book.ratingsCount})` : null,
-  );
-  addFact(facts, 'Темы', book.subjects.join(', '));
+  addFact(facts, 'Жанры', genreText(book));
+  addFact(facts, 'ISBN', book.isbn);
+  addFact(facts, 'Свободно', `${book.available_copies} из ${book.total_copies}`);
 
   document.querySelector('#book-description').textContent =
     book.description || 'Описание для этой книги пока не добавлено.';
 
-  const button = document.querySelector('#book-wish');
-  button.onclick = () => {
+  const take = document.querySelector('#book-take');
+  take.hidden = book.available_copies === 0;
+  take.href = `loan.html?book=${book.id}`;
+
+  document.querySelector('#book-wish').onclick = () => {
     const saved = loadSaved(defaults);
-    const snapshot = { id: book.id, title: book.title, author, cover: book.cover };
-    save({ ...saved, wishlist: toggleWish(saved.wishlist, snapshot) });
+    save({ ...saved, wishlist: toggleWish(saved.wishlist, book) });
     renderWishButton(book);
   };
   renderWishButton(book);
@@ -71,14 +67,14 @@ function renderBook(book) {
 async function load() {
   show('loading');
   try {
-    const book = await getBook(id);
+    const book = await getBook(encodeURIComponent(id));
     renderBook(book);
     show('success');
   } catch (error) {
     document.querySelector('#book-title').textContent = 'Книга не загружена';
-    document.querySelector('#book-error-message').textContent = errorMessage(error);
+    document.querySelector('#book-error-message').textContent = toUserMessage(error);
     // Для 404 повтор бессмысленен — прячем кнопку
-    document.querySelector('#book-retry').hidden = error.status === 404;
+    document.querySelector('#book-retry').hidden = error.status === 404 || error.status === 422;
     show('error');
   } finally {
     // Индикатор загрузки снимаем в любом случае
@@ -87,13 +83,5 @@ async function load() {
 }
 
 document.querySelector('#book-retry').addEventListener('click', load);
-
-// Если файла обложки нет — подставляем заглушку
-document.querySelector('#book-cover').addEventListener('error', (event) => {
-  const img = event.target;
-  if (img.dataset.fallback === '1') return;
-  img.dataset.fallback = '1';
-  img.src = 'images/no-cover.svg';
-});
 
 load();

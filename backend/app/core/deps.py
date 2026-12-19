@@ -3,10 +3,10 @@
 from collections.abc import Callable
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Path
+from fastapi import Depends, Path
 from fastapi.security import OAuth2PasswordBearer
 
-from app.core.errors import not_found
+from app.core.errors import ForbiddenError, NotFoundError, UnauthorizedError
 from app.core.security import InvalidTokenError, decode_token
 from app.db import DbDep
 from app.models import Loan, User
@@ -18,7 +18,7 @@ from app.services.loans import LoanService
 
 STAFF = ("librarian", "admin")
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token", auto_error=False)
 
 
 def get_author_repo(db: DbDep) -> AuthorRepository:
@@ -50,11 +50,11 @@ def get_loan_service(loans: LoanRepoDep, books: BookRepoDep) -> LoanService:
 LoanServiceDep = Annotated[LoanService, Depends(get_loan_service)]
 
 
-# 1. Аутентификация: кто это?
-def get_current_user(token: Annotated[str, Depends(oauth2_scheme)], users: UserRepoDep) -> User:
-    unauthorized = HTTPException(401, "Не удалось подтвердить учётные данные", headers={"WWW-Authenticate": "Bearer"})
+# 1. Аутентификация: кто это? auto_error=False: ответ без токена тоже отдаём в едином формате
+def get_current_user(token: Annotated[str | None, Depends(oauth2_scheme)], users: UserRepoDep) -> User:
+    unauthorized = UnauthorizedError("Не удалось подтвердить учётные данные")
     try:
-        user = users.get(decode_token(token, "access"))
+        user = users.get(decode_token(token or "", "access"))
     except InvalidTokenError:
         raise unauthorized from None
     if user is None or not user.is_active:
@@ -69,7 +69,7 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 def require_role(*roles: str) -> Callable[[User], User]:
     def dependency(user: CurrentUser) -> User:
         if user.role not in roles:
-            raise HTTPException(403, "Недостаточно прав")
+            raise ForbiddenError("Недостаточно прав")
         return user
 
     return dependency
@@ -80,7 +80,7 @@ def get_own_loan(loan_id: Annotated[int, Path(ge=1)], user: CurrentUser, loans: 
     loan = loans.get(loan_id)
     if loan is None or (loan.user_id != user.id and user.role not in STAFF):
         # 404, а не 403: иначе мы подтвердили бы, что чужая выдача существует
-        raise not_found("Loan", loan_id)
+        raise NotFoundError(f"Выдача {loan_id} не найдена")
     return loan
 
 

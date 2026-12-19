@@ -78,7 +78,7 @@ def test_constraint_violation_returns_422(staff: TestClient, overrides: dict[str
     author_id = make_author(staff)
     response = staff.post(f"{API}/books", json=book_payload(author_id, **overrides))
     assert response.status_code == 422
-    assert isinstance(response.json()["detail"], list)
+    assert response.json()["details"]["fields"]
 
 
 def test_missing_required_field_returns_422(staff: TestClient) -> None:

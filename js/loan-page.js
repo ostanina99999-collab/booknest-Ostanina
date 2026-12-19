@@ -1,7 +1,7 @@
 import { createLoan, getBooks, getLoans, returnLoan } from './api/library.js';
 import { requireAuth } from './auth/guard.js';
 import { isStaff } from './auth/session.js';
-import { apiMessage } from './lib/errors.js';
+import { toUserMessage } from './lib/errors.js';
 import { el, onSubmit, renderPanel, showMessage, table } from './ui/dom.js';
 import { renderNav } from './ui/nav.js';
 
@@ -32,7 +32,7 @@ function returnButton(loan) {
       await returnLoan(loan.id);
       showMessage(message, '');
     } catch (error) {
-      showMessage(message, apiMessage(error));
+      showMessage(message, toUserMessage(error));
     }
     await refresh();
   });
@@ -63,7 +63,7 @@ async function loadLoans() {
         ),
     });
   } catch (error) {
-    renderPanel(list, { error: apiMessage(error), onRetry: loadLoans });
+    renderPanel(list, { error: toUserMessage(error), onRetry: loadLoans });
   }
 }
 
@@ -78,7 +78,7 @@ async function loadBooks() {
 }
 
 async function refresh() {
-  await Promise.all([loadLoans(), loadBooks().catch((error) => showMessage(message, apiMessage(error)))]);
+  await Promise.all([loadLoans(), loadBooks().catch((error) => showMessage(message, toUserMessage(error)))]);
 }
 
 if (user) {
@@ -94,7 +94,7 @@ if (user) {
       await createLoan({ book_id: Number(book), due_at: due });
       await refresh();
     },
-    apiMessage,
+    toUserMessage,
   );
   refresh();
 }

@@ -79,3 +79,13 @@
 - `POST /auth/register`, `POST /auth/token`, `POST /auth/refresh`, `GET /auth/me`.
 - `GET /loans`, `GET /loans/{id}`, `POST /loans` (взять), `PATCH /loans/{id}` с телом `{"returned": true}` (вернуть).
 - Изменять книги и авторов может только библиотекарь: 401 без токена, 403 без прав. См. `permissions.md`.
+
+## Изменения в Лаб. 10
+
+Любая ошибка приходит в одном формате:
+
+```json
+{"code": "conflict", "message": "Свободных экземпляров нет", "details": {}, "request_id": "f1ec9aad…"}
+```
+
+Коды: `unauthorized` (401), `forbidden` (403), `not_found` (404), `conflict` (409), `validation_error` (422, в `details.fields` список полей), `too_many_attempts` (429), `internal_error` (500), `service_unavailable` (503). Тот же `request_id` возвращается в заголовке `X-Request-ID` и пишется в журнал.

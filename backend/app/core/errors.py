@@ -1,27 +1,58 @@
-"""Единые описания ошибок для документации и вспомогательные функции."""
+"""Единый формат ошибки API и исключения предметной области.
+
+Любая ошибка приходит клиенту в виде {code, message, details, request_id}.
+"""
 
 from typing import Any
 
-from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
 
 class ErrorResponse(BaseModel):
-    """Тело ответа при ошибках 404, 409 и ручных 422."""
-
-    detail: str = Field(description="Что пошло не так", examples=["Book with id 42 not found"])
-
-
-def not_found(entity: str, entity_id: int) -> HTTPException:
-    return HTTPException(status_code=404, detail=f"{entity} with id {entity_id} not found")
+    code: str = Field(description="Машинный код ошибки", examples=["not_found"])
+    message: str = Field(description="Текст, который можно показать пользователю", examples=["Книга 42 не найдена"])
+    details: dict[str, Any] = Field(default_factory=dict, description="Подробности, например список полей")
+    request_id: str = Field(description="Идентификатор запроса, тот же, что в заголовке X-Request-ID и в логе")
 
 
-def conflict(message: str) -> HTTPException:
-    return HTTPException(status_code=409, detail=message)
+class AppError(Exception):
+    status_code = 400
+    code = "app_error"
+
+    def __init__(
+        self, message: str, *, details: dict[str, Any] | None = None, headers: dict[str, str] | None = None
+    ) -> None:
+        super().__init__(message)
+        self.message = message
+        self.details = details or {}
+        self.headers = headers or {}
 
 
-def unprocessable(message: str) -> HTTPException:
-    return HTTPException(status_code=422, detail=message)
+class UnauthorizedError(AppError):
+    status_code, code = 401, "unauthorized"
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message, headers={"WWW-Authenticate": "Bearer"})
+
+
+class ForbiddenError(AppError):
+    status_code, code = 403, "forbidden"
+
+
+class NotFoundError(AppError):
+    status_code, code = 404, "not_found"
+
+
+class ConflictError(AppError):
+    status_code, code = 409, "conflict"
+
+
+class UnprocessableError(AppError):
+    status_code, code = 422, "validation_error"
+
+
+class TooManyAttemptsError(AppError):
+    status_code, code = 429, "too_many_attempts"
 
 
 def error_doc(description: str) -> dict[str, Any]:
