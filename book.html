@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>BookNest — карточка книги</title>
+    <meta name="description" content="Карточка книги: автор, год, жанры и число свободных экземпляров.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles/tokens.css">
     <link rel="stylesheet" href="styles/base.css">
     <link rel="stylesheet" href="styles/layout.css">
@@ -54,28 +56,6 @@
             <button class="btn" type="button" id="book-wish" aria-pressed="false">Хочу прочитать</button>
             <a class="btn btn--ghost" id="book-take" href="loan.html">Взять на срок</a>
         </article>
-
-        <section aria-labelledby="reviews-title">
-            <h2 id="reviews-title">Отзывы</h2>
-            <form class="form" action="book.html" method="get">
-                <fieldset>
-                    <legend>Новый отзыв</legend>
-                    <p>
-                        <label for="review-name">Ваше имя</label>
-                        <input type="text" id="review-name" name="name" required minlength="2" maxlength="50">
-                    </p>
-                    <p>
-                        <label for="review-rating">Оценка (1–5)</label>
-                        <input type="number" id="review-rating" name="rating" required min="1" max="5">
-                    </p>
-                    <p>
-                        <label for="review-text">Текст отзыва</label>
-                        <textarea id="review-text" name="text" required minlength="10" maxlength="1000" rows="5"></textarea>
-                    </p>
-                    <button class="btn" type="submit">Отправить отзыв</button>
-                </fieldset>
-            </form>
-        </section>
     </main>
 
     <footer class="site-footer">

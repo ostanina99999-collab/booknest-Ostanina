@@ -155,8 +155,8 @@
         cursor: not-allowed;
     }
 .btn[aria-pressed="true"] {
-    background: var(--ink);
-    color: var(--paper);
+    background: var(--color-text);
+    color: var(--color-bg);
 }
 
 /* ---------- Состояния загрузки (Лаб. 4) ---------- */
@@ -288,3 +288,9 @@ td {
 .cover--fantasy { background: #355239; }
 .cover--detective { background: #3d3a4f; }
 .cover--romance { background: #8c2f4b; }
+
+/* Место под карточку занято уже во время загрузки: страница не прыгает (CLS) */
+#book-loading {
+    min-height: 70vh;
+    align-content: center;
+}

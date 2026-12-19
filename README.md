@@ -48,7 +48,7 @@ cd backend; pytest -q     # сервер, на отдельной базе bookn
 
 ## Документы
 
-`docs/api-design.md` — API, `docs/permissions.md` — права доступа, `docs/security-review.md` — аудит безопасности.
+`docs/api-design.md` — API, `docs/permissions.md` — права доступа, `docs/security-review.md` — аудит безопасности, `docs/code-review.md` — ревью.
 
 ## Лабораторные работы
 
@@ -63,6 +63,7 @@ cd backend; pytest -q     # сервер, на отдельной базе bookn
 | Лаб. 8A | `lab-8a/schema` | Схема PostgreSQL, запросы и индексы |
 | Лаб. 9 | `lab-9/auth` | Аутентификация JWT, роли, выдачи, аудит безопасности |
 | Лаб. 10 | `lab-10/integration` | Клиент на собственном API, единый формат ошибок, тесты |
+| Неделя 15 | `week-15/review` | Code review, индекс активных выдач, исправления |
 
 ## Использование AI
 
