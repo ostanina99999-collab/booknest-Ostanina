@@ -2,7 +2,21 @@
 
 from datetime import date, datetime
 
-from sqlalchemy import Column, ForeignKey, SmallInteger, String, Table, Text, func, select, true
+from sqlalchemy import (
+    CHAR,
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    SmallInteger,
+    String,
+    Table,
+    Text,
+    func,
+    select,
+    text,
+    true,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, column_property, mapped_column, relationship
 
 
@@ -43,7 +57,7 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(10), server_default="reader")
     is_active: Mapped[bool] = mapped_column(server_default=true())
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     profile: Mapped["Profile"] = relationship(back_populates="user", cascade="all, delete-orphan")
 
@@ -61,6 +75,11 @@ class Profile(Base):
 
 class Loan(Base):
     __tablename__ = "loans"
+    __table_args__ = (
+        Index("idx_loans_user_id", "user_id"),
+        Index("idx_loans_overdue", "due_at", postgresql_where=text("returned_at IS NULL")),
+        Index("idx_loans_active_book", "book_id", postgresql_where=text("returned_at IS NULL")),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
@@ -82,7 +101,7 @@ class Book(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(200))
-    isbn: Mapped[str] = mapped_column(String(13), unique=True)
+    isbn: Mapped[str] = mapped_column(CHAR(13), unique=True)
     author_id: Mapped[int] = mapped_column(ForeignKey("authors.id", ondelete="RESTRICT"))
     year: Mapped[int] = mapped_column("publication_year", SmallInteger)
     description: Mapped[str | None] = mapped_column(Text)
